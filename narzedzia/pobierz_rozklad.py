@@ -189,6 +189,35 @@ def czytaj_pdf(pdf, nazwa_pliku=""):
             "trasa": trasa, "obj": obj, "uwagi": uwagi}
 
 
+def rozdziel_linie(t):
+    """Wspólną tabliczkę kilku linii dzieli na osobne tabliczki, po jednej na linię.
+
+    ZKMB czasem publikuje jedną tabliczkę dla linii 1 i 2 (np. „1_2-kier-...pdf”), a przy każdym
+    kursie literka mówi, która linia go wykonuje, z objaśnieniem „Kurs realizuje linia nr 2”.
+    Bez rozdzielenia wszystkie kursy wyglądałyby na stronie jak linia z nazwy katalogu.
+    """
+    linie = {}  # znak -> numer linii
+    for znak, opis in t["obj"].items():
+        m = re.fullmatch(r"\s*kurs realizuje linia nr\s*(\w+)\s*", opis, re.IGNORECASE)
+        if m:
+            linie[znak] = m.group(1)
+    if not linie:
+        return [t]
+    wynik = []
+    for numer in sorted(set(linie.values()), key=lambda x: (len(x), x)):
+        znaki = [z for z, n in linie.items() if n == numer]
+
+        def bez_linii(oznaczenie):
+            return "".join(c for c in oznaczenie if c not in linie)
+
+        odjazdy = {dzien: [[g, bez_linii(o)] for g, o in lista
+                           if any(z in o for z in znaki) or not any(z in o for z in linie)]
+                   for dzien, lista in t["odjazdy"].items()}
+        obj = {z: opis for z, opis in t["obj"].items() if z not in linie}
+        wynik.append({**t, "linia": numer, "odjazdy": odjazdy, "obj": obj})
+    return wynik
+
+
 def data_iso(ddmmrrrr):
     d, m, r = ddmmrrrr.split(".")
     return f"{r}-{m}-{d}"
@@ -207,8 +236,9 @@ def zbuduj_dane():
     for url, pdf in zip(linki, pliki):
         rodzaj, linia, plik = re.search(r"/rozklad/([^/]+)/([^/]+)/([^/]+)$", url).groups()
         t = {"linia": linia, "rodzaj": rodzaj, "pdf": url, **czytaj_pdf(pdf, plik)}
-        tabliczki.append(t)
-        print(f"linia {linia:>2}  {t['przystanek']:<35} → {t['kierunek']}")
+        for czesc in rozdziel_linie(t):
+            tabliczki.append(czesc)
+            print(f"linia {czesc['linia']:>2}  {czesc['przystanek']:<35} → {czesc['kierunek']}")
 
     # nazwa do wyświetlania: z nagłówka tabliczki, a dla pętli bez tabliczki – z listy przystanków
     przystanki = {}

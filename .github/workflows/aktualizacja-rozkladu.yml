@@ -12,7 +12,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  pages: write          # żeby po zapisaniu daty od razu przebudować stronę
 
 concurrency:
   group: aktualizacja-rozkladu
@@ -68,14 +67,6 @@ jobs:
           done
           exit 1
 
-      - name: Przebuduj stronę (GitHub Pages)
-        # commit z GITHUB_TOKEN może nie uruchomić budowania Pages, więc zlecamy je jawnie
-        if: steps.pobierz.outputs.zmiany == 'nie' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" --silent
-
       - name: Uzupełnij położenie przystanków (OpenStreetMap)
         if: steps.pobierz.outputs.zmiany == 'tak'
         continue-on-error: true
@@ -86,6 +77,7 @@ jobs:
         run: python -m unittest discover tests -v
 
       - name: Otwórz pull request
+        id: pr
         if: steps.pobierz.outputs.zmiany == 'tak'
         uses: peter-evans/create-pull-request@v7
         with:
@@ -105,3 +97,19 @@ jobs:
             ```
 
             Testy danych przeszły. Sprawdź stronę i zmerguj, żeby opublikować nowy rozkład.
+
+      - name: Wyjaśnij, czemu nie udało się otworzyć PR
+        if: failure() && steps.pr.outcome == 'failure'
+        run: |
+          {
+            echo "### ❌ Rozkład się zmienił, ale GitHub nie pozwolił otworzyć pull requestu"
+            echo ""
+            echo "Najczęstsza przyczyna: wyłączone ustawienie repozytorium. Włącz je:"
+            echo ""
+            echo "1. **Settings → Actions → General**"
+            echo "2. Na dole, w **Workflow permissions**, zaznacz **Allow GitHub Actions to create and approve pull requests**"
+            echo "3. **Save**, a potem tu: **Re-run all jobs** (albo poczekaj do jutra)."
+            echo ""
+            echo "Nowe dane i raport zmian są w logu kroku „Pobierz rozkład z zkmb.pl”."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=Brak zgody na otwieranie PR::Włącz Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests"

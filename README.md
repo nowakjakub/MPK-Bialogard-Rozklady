@@ -84,6 +84,22 @@ python3 narzedzia/pobierz_rozklad.py            # pobierz i zapisz, jeśli coś 
 python3 narzedzia/pobierz_rozklad.py --sprawdz  # tylko sprawdź (kod wyjścia 1 = dane nieaktualne)
 ```
 
+## Gdy coś się wywali (czerwony krzyżyk w Actions)
+
+1. Wejdź w zakładkę **Actions** w repozytorium i kliknij uruchomienie z czerwonym ❌.
+2. Na stronie uruchomienia przeczytaj **Summary** (podsumowanie) – automat sam pisze tam po polsku, co się stało.
+3. Kliknij zadanie (np. „aktualizacja”) i rozwiń krok z ❌ – na końcu jest linia z `Error`.
+4. Poszukaj tego komunikatu w tabeli:
+
+| Komunikat w logu | Co to znaczy | Co zrobić |
+| --- | --- | --- |
+| `GitHub Actions is not permitted to create or approve pull requests` | rozkład się zmienił, ale automat nie ma zgody na otwarcie PR | *Settings → Actions → General → Workflow permissions →* zaznacz **Allow GitHub Actions to create and approve pull requests** → *Save*, potem w uruchomieniu **Re-run all jobs** |
+| `Playwright does not support chromium on ubuntu…` | GitHub zmienił system maszyn testowych na nowszy niż obsługuje Playwright | w `.github/workflows/testy.yml` przy zadaniu „Strona w przeglądarce” ustaw starszy system (`runs-on: ubuntu-24.04`) **albo** zaktualizuj Playwright: `npm install @playwright/test@latest` i zrób commit `package.json` + `package-lock.json` |
+| `Nie udało się pobrać …zkmb.pl…` / `timed out` | strona ZKMB chwilowo nie działa | nic – jutro automat spróbuje znowu (albo **Re-run all jobs** później) |
+| błąd w kroku **„Testy nowych danych”** | ZKMB zmienił wygląd PDF-ów i program źle je odczytał | sprawdź raport zmian w kroku „Pobierz rozkład z zkmb.pl”; to wymaga poprawki w `narzedzia/pobierz_rozklad.py` |
+
+Szare „cancelled” przy **pages build and deployment** są normalne – GitHub anuluje starsze budowanie strony, gdy w tej samej chwili przyjdzie nowsze.
+
 ## Testy
 
 GitHub Action [„Testy”](.github/workflows/testy.yml) uruchamia się przy każdym pull requeście i pushu do `master`:

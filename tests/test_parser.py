@@ -46,6 +46,30 @@ class TestPorownanie(unittest.TestCase):
         self.assertEqual(raport, ["zmieniona tabliczka: 1.pdf (odjazdy)"])
 
 
+class TestRozdzielLinie(unittest.TestCase):
+    """Wspólna tabliczka linii 1 i 2 (np. 1_2-kier-Polczynska-07.-Komara.pdf)."""
+
+    def setUp(self):
+        self.t = {"linia": "1", "pdf": "x/1_2-kier.pdf", "obj": {
+            "#": "Kurs do Zwinisław", "a": "Kurs realizuje linia nr 1", "c": "Kurs realizuje linia nr 2"},
+            "odjazdy": {"R": [["05:24", "#ac"], ["06:29", "#c"], ["06:39", "#a"]], "SN": [["08:29", "a"]]}}
+
+    def test_dzieli_na_linie(self):
+        czesci = p.rozdziel_linie(self.t)
+        self.assertEqual([c["linia"] for c in czesci], ["1", "2"])
+        l1, l2 = czesci
+        self.assertEqual(l1["odjazdy"]["R"], [["05:24", "#"], ["06:39", "#"]])
+        self.assertEqual(l2["odjazdy"]["R"], [["05:24", "#"], ["06:29", "#"]])
+        self.assertEqual(l1["odjazdy"]["SN"], [["08:29", ""]])
+        self.assertEqual(l2["odjazdy"]["SN"], [])
+        # literki linii nie są już oznaczeniami do pokazania
+        self.assertEqual(l1["obj"], {"#": "Kurs do Zwinisław"})
+
+    def test_zwykla_tabliczka_bez_zmian(self):
+        t = {"linia": "3", "obj": {"k": "Kurs przez Kisielice"}, "odjazdy": {"R": [["07:00", "k"]], "SN": []}}
+        self.assertEqual(p.rozdziel_linie(t), [t])
+
+
 class TestCzytajPdf(unittest.TestCase):
     """Prawdziwa tabliczka: linia 2, przystanek Dworcowa, kierunek Stamma / Zwinisław (od 01.09.2026)."""
 
