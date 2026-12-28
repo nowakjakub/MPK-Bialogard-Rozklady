@@ -1,2 +1,2 @@
 // Wygenerowane przez narzedzia/pobierz_rozklad.py – data ostatniego sprawdzenia rozkładu na zkmb.pl.
-window.SPRAWDZONO = {"data": "2026-12-27", "godzina": "11:29"};
+window.SPRAWDZONO = {"data": "2026-12-28", "godzina": "12:48"};
